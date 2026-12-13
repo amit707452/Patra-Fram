@@ -1939,7 +1939,7 @@
         const dispatchedForBatch = salesRecords
           .filter(s => resolveSaleBatchName(s).toLowerCase() === item.name.toLowerCase() && (!item.earliestDate || (s.date || '') >= item.earliestDate))
           .reduce((sum, s) => sum + (Number(s.pieces) || 0), 0);
-        const remaining = Math.max(0, item.added - dispatchedForBatch);
+        const remaining = item.added - dispatchedForBatch;
         return {
           name: item.name,
           added: item.added,
@@ -1948,23 +1948,10 @@
         };
       });
 
-      let earliestActiveDate = null;
-      activeBatches.forEach(b => {
-        if (b.date && (!earliestActiveDate || b.date < earliestActiveDate)) {
-          earliestActiveDate = b.date;
-        }
-      });
-
       const totalDispatchedPcs = salesRecords.reduce((sum, s) => sum + (Number(s.pieces) || 0), 0);
-      const activeBatchDispatchedPcs = activeBatches.length === 0
-        ? 0
-        : salesRecords
-            .filter(s => !earliestActiveDate || (s.date || '') >= earliestActiveDate)
-            .reduce((sum, s) => sum + (Number(s.pieces) || 0), 0);
-
-      const remainingLiveStock = activeBatches.length === 0
-        ? 0
-        : Math.max(0, totalBatchStockPcs - activeBatchDispatchedPcs);
+      // Live stock = sum of every active batch's own remaining (same numbers as the batch badges)
+      const activeBatchDispatchedPcs = activeBatchesBreakdown.reduce((sum, b) => sum + b.dispatched, 0);
+      const remainingLiveStock = activeBatchesBreakdown.reduce((sum, b) => sum + b.remaining, 0);
 
       return {
         totalDispatchedPcs,
@@ -1995,7 +1982,7 @@
           batchBadgesListEl.innerHTML = `<span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-zinc-100 text-zinc-500 border border-zinc-200">No Active Batch</span>`;
         } else {
           batchBadgesListEl.innerHTML = activeBatchesBreakdown.map(b => `
-            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-[#EAF5EE] text-[#164A28] border border-[#CFE8D7] tabular-nums">
+            <span class="px-2.5 py-0.5 rounded-md text-[10px] font-bold ${b.remaining < 0 ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-[#EAF5EE] text-[#164A28] border border-[#CFE8D7]'} tabular-nums">
               ${escapeHtml(b.name)}: ${b.remaining.toLocaleString()} pcs
             </span>
           `).join('');
@@ -2231,8 +2218,9 @@
       const batch = batchRecords.find(b => b.id === id);
       if (!batch) return;
       if (newStatus === 'Closed' && batch.status !== 'Closed') {
-        const { remainingLiveStock } = getStockTotals();
-        batch.closedAtStock = remainingLiveStock;
+        const { activeBatchesBreakdown } = getStockTotals();
+        const own = activeBatchesBreakdown.find(x => x.name.toLowerCase() === (batch.name || 'Unnamed Batch').trim().toLowerCase());
+        batch.closedAtStock = own ? own.remaining : 0;
         batch.closedDate = getTodayISO();
       } else if (newStatus !== 'Closed') {
         delete batch.closedAtStock;
@@ -2278,6 +2266,7 @@
       const tbody = document.getElementById('stockBatchesTableBody');
 
       if (stockEl) stockEl.textContent = remainingLiveStock.toLocaleString();
+      if (stockEl) { stockEl.classList.toggle('text-rose-600', remainingLiveStock < 0); stockEl.classList.toggle('text-[#1B7A43]', remainingLiveStock >= 0); }
       if (invBatchNameEl) invBatchNameEl.textContent = activeBatchLabel;
       if (activeEl) activeEl.textContent = activeBatches.toLocaleString();
       if (totalEl) totalEl.textContent = batchRecords.length.toLocaleString();
