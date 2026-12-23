@@ -1325,10 +1325,12 @@
       measurementId: "G-DRWZ3J90FR"
     };
 
+    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
+    let analytics = null;
     isSupported().then((supported) => {
       if (supported) {
-        getAnalytics(app);
+        analytics = getAnalytics(app);
       }
     }).catch(() => {});
 
