@@ -2,7 +2,16 @@
 <html lang="en" class="overflow-x-hidden">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#E9F1EA">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Patra Farm">
+  <meta name="format-detection" content="telephone=no">
   <title>Patra Farm — Poultry Sales Ledger &amp; Monthly Statement</title>
   
   <!-- Tailwind CSS CDN -->
@@ -86,6 +95,35 @@
   </script>
 
   <script>
+    // Installed app (standalone window) => phone-size layout. Normal browser tab => responsive (desktop on desktop).
+    // Test either mode in a browser with ?app=1 or ?app=0
+    (function () {
+      var q = location.search;
+      var forced = /[?&]app=1/.test(q) ? true : (/[?&]app=0/.test(q) ? false : null);
+      var standalone = false;
+      try {
+        standalone = ['standalone', 'window-controls-overlay'].some(function (m) {
+          return window.matchMedia('(display-mode: ' + m + ')').matches;
+        }) || window.navigator.standalone === true;
+      } catch (e) {}
+      // Android APK (TWA opens with an android-app:// referrer) or any real phone => phone layout, even in landscape
+      var ua = navigator.userAgent || '';
+      var fromApk = (document.referrer || '').indexOf('android-app://') === 0 || /; wv\)/.test(ua);
+      var isPhone = /Android.*Mobile|iPhone|iPod/i.test(ua);
+      window.__APP_MODE__ = forced === null ? (standalone || fromApk || isPhone) : forced;
+      var mq = window.matchMedia ? window.matchMedia('(max-width: 767px)') : null;
+      function setPhoneUi() {
+        document.documentElement.classList.toggle('phone-ui', !!window.__APP_MODE__ || !!(mq && mq.matches));
+      }
+      setPhoneUi();
+      if (mq) { if (mq.addEventListener) mq.addEventListener('change', setPhoneUi); else if (mq.addListener) mq.addListener(setPhoneUi); }
+      if (window.__APP_MODE__) {
+        document.documentElement.classList.add('app-mode');
+        var mv = document.querySelector('meta[name=viewport]');
+        if (mv) mv.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover');
+      }
+    })();
+
     tailwind.config = {
       theme: {
         extend: {
@@ -108,6 +146,10 @@
           }
         }
       }
+    };
+    // App mode: switch off responsive breakpoints so the phone layout is used at any window size
+    if (window.__APP_MODE__) {
+      tailwind.config.theme.screens = { sm: '99999px', md: '99999px', lg: '99999px', xl: '99999px', '2xl': '99999px' };
     }
   </script>
 
@@ -221,7 +263,7 @@
 
     /* Mobile dock: floating glass */
     nav.md\:hidden {
-      background: rgba(255,255,255,0.5) !important;
+      background: rgba(255,255,255,0.93) !important;
       -webkit-backdrop-filter: blur(28px) saturate(190%);
       backdrop-filter: blur(28px) saturate(190%);
       border-top: 1px solid rgba(255,255,255,0.75) !important;
@@ -282,9 +324,9 @@
     button[class*="from-[#1A562F]"]::after {
       content: "";
       position: absolute;
-      left: 6%; right: 6%; top: 0; height: 48%;
-      border-radius: 0 0 999px 999px;
-      background: linear-gradient(180deg, rgba(255,255,255,0.38), rgba(255,255,255,0));
+      left: 1px; right: 1px; top: 1px; height: 46%;
+      border-radius: 11px 11px 0 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.26), rgba(255,255,255,0.03));
       pointer-events: none;
     }
     button[class*="from-[#1A562F]"]:hover { filter: brightness(1.1) saturate(1.1); transform: translateY(-1px); }
@@ -327,7 +369,7 @@
 
     /* Toast */
     #toastNotification > div {
-      background: rgba(20, 38, 30, 0.58) !important;
+      background: rgba(18, 36, 28, 0.90) !important;
       -webkit-backdrop-filter: blur(24px) saturate(180%);
       backdrop-filter: blur(24px) saturate(180%);
       border: 1px solid rgba(255,255,255,0.28) !important;
@@ -342,6 +384,49 @@
         0 8px 16px -4px rgba(0,0,0,0.12),
         0 28px 48px -12px rgba(0,0,0,0.22);
     }
+
+    /* ============ UX POLISH ============ */
+    :focus-visible { outline: 2px solid #1B7A43; outline-offset: 2px; border-radius: 8px; }
+    input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+
+    #toastAction { min-height: 34px; }
+
+    /* Phone UI (installed app, APK, or phone-width window) */
+    html.phone-ui .ps-extra { display: none; }
+    html.phone-ui h2.font-display { font-size: 22px; }
+
+    /* Bottom tab bar: clear active state */
+    nav.md\:hidden button { position: relative; min-height: 64px; transition: color .2s ease; }
+    nav.md\:hidden button > :first-child {
+      box-sizing: content-box; padding: 4px 16px; border-radius: 999px;
+      transition: background-color .25s ease;
+    }
+    nav.md\:hidden button.font-bold > :first-child { background: rgba(22, 74, 40, 0.14); }
+    nav.md\:hidden button.font-bold::before {
+      content: ""; position: absolute; top: 0; left: 50%; width: 26px; height: 3px;
+      transform: translateX(-50%); border-radius: 0 0 4px 4px; background: #164A28;
+    }
+
+    /* Customer ledger: table turns into tap-friendly cards on phones */
+    html.phone-ui #viewKhata table, html.phone-ui #viewKhata tbody { display: block; width: 100%; }
+    html.phone-ui #viewKhata thead { display: none; }
+    html.phone-ui #viewKhata tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "cust cust pcs" "date batch act";
+      align-items: center; column-gap: 10px; row-gap: 8px;
+      padding: 14px 16px;
+    }
+    html.phone-ui #viewKhata tbody td { display: block; padding: 0 !important; border: 0; min-width: 0; }
+    html.phone-ui #viewKhata tbody td:nth-child(1) { grid-area: date; font-size: 12px; white-space: nowrap; }
+    html.phone-ui #viewKhata tbody td:nth-child(2) { grid-area: cust; font-size: 15px; }
+    html.phone-ui #viewKhata tbody td:nth-child(3) { grid-area: batch; justify-self: start; max-width: 100%; overflow: hidden; }
+    html.phone-ui #viewKhata tbody td:nth-child(3) span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    html.phone-ui #viewKhata tbody td:nth-child(4) { grid-area: pcs; text-align: right !important; font-size: 20px; line-height: 1; }
+    html.phone-ui #viewKhata tbody td:nth-child(4)::after { content: " pcs"; font-size: 11px; font-weight: 600; color: #5F6B66; }
+    html.phone-ui #viewKhata tbody td:nth-child(5) { grid-area: act; text-align: right !important; }
+    html.phone-ui #viewKhata tbody td:nth-child(5) button { min-width: 40px; min-height: 40px; }
+    html.phone-ui #viewKhata tbody td[colspan] { grid-area: 1 / 1 / -1 / -1; text-align: center !important; padding: 36px 0 !important; }
 
     @keyframes viewIn {
       from { opacity: 0; transform: translateY(14px) scale(0.99); }
@@ -363,6 +448,51 @@
       .card-elevated, .tilt-card, button { transition: none !important; animation: none !important; }
       #viewDashboard, #viewKhata, #viewInventory, #viewStatement, #viewNotes { animation: none !important; }
     }
+    /* ============ PHONE APP SHELL ============ */
+    /* Applies in the installed app (html.app-mode) and on real phone-width screens; desktop browser tabs keep the desktop layout */
+    :root { --app-w: 480px; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    header.sticky { padding-top: env(safe-area-inset-top, 0px); }
+    button, [role="button"] { -webkit-user-select: none; user-select: none; }
+
+    @media (max-width: 767px) {
+      input, select, textarea { font-size: 16px !important; }   /* stops iOS zoom-on-focus */
+      main { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important; }
+    }
+    @media (hover: none) {
+      .card-elevated:hover, .tilt-card:hover { transform: none; }
+    }
+
+    html.app-mode { overscroll-behavior-y: none; }
+    html.app-mode body { width: 100%; max-width: var(--app-w); margin: 0 auto; }
+    @media (min-width: 520px) {
+      html.app-mode body {
+        box-shadow: 0 0 0 1px rgba(255,255,255,0.55), 0 0 80px -20px rgba(22, 74, 40, 0.35);
+        background: rgba(255,255,255,0.10) !important;
+      }
+    }
+    html.app-mode input, html.app-mode select, html.app-mode textarea { font-size: 16px !important; }
+    html.app-mode main { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)) !important; }
+    html.app-mode nav.md\:hidden {
+      left: 50% !important; right: auto !important;
+      width: 100%; max-width: var(--app-w);
+      transform: translateX(-50%);
+    }
+    html.app-mode #toastNotification {
+      left: max(1rem, calc(50% - var(--app-w) / 2 + 1rem)) !important;
+      right: max(1rem, calc(50% - var(--app-w) / 2 + 1rem)) !important;
+      top: calc(env(safe-area-inset-top, 0px) + 1rem) !important;
+    }
+    html.app-mode #dispatchedModal, html.app-mode #settingsModal { align-items: flex-end !important; padding: 0 !important; }
+    html.app-mode #dispatchedModal > div, html.app-mode #settingsModal > div {
+      width: 100% !important;
+      max-width: var(--app-w) !important;
+      border-bottom-left-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+      padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    }
+
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -393,7 +523,8 @@
   <div id="toastNotification" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 transform transition-all duration-300 translate-y-[-140%] opacity-0 pointer-events-none">
     <div class="flex items-center gap-3 px-4 py-3.5 bg-zinc-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl text-sm font-medium border border-zinc-700/80">
       <span id="toastIcon" class="flex items-center justify-center flex-shrink-0"></span>
-      <span id="toastMessage" class="leading-snug">Action completed</span>
+      <span id="toastMessage" class="leading-snug flex-1">Action completed</span>
+      <button id="toastAction" type="button" class="hidden ml-1 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-emerald-300 font-bold text-xs uppercase tracking-wide transition">Undo</button>
     </div>
   </div>
 
@@ -417,7 +548,7 @@
               <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-tight text-zinc-900 leading-none truncate">Patra Farm</h1>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#EAF5EE] text-[#164A28] border border-[#CFE8D7]">ESTD 2023</span>
             </div>
-            <p class="text-[11px] sm:text-xs text-zinc-500 font-medium truncate mt-1">Poultry Sales Ledger &amp; Monthly Statement</p>
+            <p class="text-[11px] sm:text-xs text-zinc-500 font-medium truncate mt-1">Poultry Sales Ledger<span class="ps-extra"> &amp; Monthly Statement</span></p>
           </div>
         </div>
 
@@ -429,7 +560,7 @@
             </span>
           </div>
 
-          <button onclick="openSettingsModal()" title="Farm Branding & Data Settings" aria-label="Settings" class="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border border-[#E2DDD0] bg-white hover:bg-[#F6F4EC] text-zinc-600 hover:text-zinc-900 transition active:scale-95 shadow-2xs">
+          <button onclick="openSettingsModal()" title="Farm Branding Settings" aria-label="Settings" class="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border border-[#E2DDD0] bg-white hover:bg-[#F6F4EC] text-zinc-600 hover:text-zinc-900 transition active:scale-95 shadow-2xs">
             <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           </button>
 
@@ -540,7 +671,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               <div>
                 <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">CUSTOMER NAME</label>
-                <input type="text" id="saleCustomerInput" list="customerSuggestions" required placeholder="e.g. Dulal / Goutam" class="w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#164A28] focus:ring-3 focus:ring-[#164A28]/10 outline-none transition">
+                <input type="text" id="saleCustomerInput" list="customerSuggestions" required autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Customer name" class="w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-medium text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:border-[#164A28] focus:ring-3 focus:ring-[#164A28]/10 outline-none transition">
                 <datalist id="customerSuggestions"></datalist>
               </div>
               <div>
@@ -567,7 +698,7 @@
                   <button type="button" onclick="addQuickPcs(100)" class="px-2 py-0.5 text-[11px] font-bold rounded-lg bg-white border border-[#E2DDD0] text-zinc-600 hover:border-[#164A28] hover:text-[#164A28] transition">+100</button>
                 </div>
               </div>
-              <input type="number" id="salePcsInput" required min="1" step="1" placeholder="Enter bird count (e.g. 50)" class="w-full min-h-[46px] px-3.5 py-2 bg-white border border-[#E2DDD0] rounded-xl text-base font-extrabold text-zinc-900 tabular-nums placeholder:text-zinc-300 placeholder:font-normal focus:border-[#164A28] focus:ring-3 focus:ring-[#164A28]/10 outline-none transition">
+              <input type="number" id="salePcsInput" required min="1" step="1" inputmode="numeric" enterkeyhint="done" placeholder="Number of birds" class="w-full min-h-[46px] px-3.5 py-2 bg-white border border-[#E2DDD0] rounded-xl text-base font-extrabold text-zinc-900 tabular-nums placeholder:text-zinc-300 placeholder:font-normal focus:border-[#164A28] focus:ring-3 focus:ring-[#164A28]/10 outline-none transition">
             </div>
 
             <!-- NOTE / PHONE -->
@@ -724,7 +855,7 @@
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">BIRDS (PCS)</label>
-              <input type="number" id="batchPcsInput" required min="1" step="1" placeholder="200" class="w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-bold text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:bg-white focus:border-[#164A28] outline-none transition">
+              <input type="number" id="batchPcsInput" required min="1" step="1" inputmode="numeric" enterkeyhint="next" placeholder="Number of birds" class="w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-bold text-zinc-900 tabular-nums placeholder:text-zinc-400 focus:bg-white focus:border-[#164A28] outline-none transition">
             </div>
           </div>
 
@@ -980,7 +1111,7 @@
             <input type="hidden" id="noteEditId" value="">
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">TITLE</label>
-              <input type="text" id="noteTitleInput" maxlength="80" placeholder="e.g. Vaccine due / Dulal payment" class="w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-semibold text-zinc-900 placeholder:text-zinc-400 placeholder:font-normal focus:bg-white focus:border-[#164A28] outline-none transition">
+              <input type="text" id="noteTitleInput" maxlength="80" placeholder="Note title" class="w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-semibold text-zinc-900 placeholder:text-zinc-400 placeholder:font-normal focus:bg-white focus:border-[#164A28] outline-none transition">
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">NOTE</label>
@@ -1121,7 +1252,7 @@
       <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-zinc-100">
         <h3 class="font-display font-extrabold text-zinc-900 text-base flex items-center gap-2">
           <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#164A28]"></i>
-          <span>Farm Branding &amp; Data Settings</span>
+          <span>Farm Branding Settings</span>
         </h3>
         <button onclick="closeSettingsModal()" aria-label="Close" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-zinc-400 hover:text-zinc-700 rounded-xl hover:bg-zinc-100">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1165,22 +1296,16 @@
           </button>
         </div>
       </div>
-
-      <!-- Default Data Controls -->
-      <div class="space-y-2.5">
-        <button onclick="saveCurrentAsDefaultData()" class="w-full min-h-[44px] py-2.5 text-xs sm:text-sm font-bold text-white bg-[#164A28] hover:bg-[#10381E] rounded-xl transition flex items-center justify-center gap-2">
-          <i data-lucide="bookmark-check" class="w-4 h-4"></i>
-          <span>Save Current Data as Default</span>
-        </button>
-        <button onclick="restoreSavedDefaultData()" class="w-full min-h-[44px] py-2.5 text-xs sm:text-sm font-semibold text-[#164A28] bg-[#EAF5EE] hover:bg-[#DCF0E3] border border-[#CFE8D7] rounded-xl transition">
-          Restore Saved Default Data
-        </button>
-        <button onclick="clearAllRecords()" class="w-full min-h-[44px] py-2.5 text-xs sm:text-sm font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition">
-          Clear All Records
-        </button>
-      </div>
     </div>
   </div>
+
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+  </script>
 
   <!-- Multi-Device Real-Time Sync Module -->
   <script type="module">
@@ -1483,10 +1608,19 @@
       }
     }
 
-    function showToast(message, isError = false) {
+    function hideToast() {
+      const toast = document.getElementById('toastNotification');
+      if (!toast) return;
+      toast.classList.remove('translate-y-0', 'opacity-100');
+      toast.classList.add('translate-y-[-140%]', 'opacity-0');
+      toast.style.pointerEvents = '';
+    }
+
+    function showToast(message, isError = false, opts = null) {
       const toast = document.getElementById('toastNotification');
       const msgEl = document.getElementById('toastMessage');
       const iconEl = document.getElementById('toastIcon');
+      const actBtn = document.getElementById('toastAction');
       if (!toast || !msgEl || !iconEl) return;
 
       msgEl.textContent = message;
@@ -1495,14 +1629,26 @@
         : '<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>';
       if (window.lucide) lucide.createIcons();
 
+      const hasAction = !!(opts && opts.onAction);
+      if (actBtn) {
+        if (hasAction) {
+          actBtn.textContent = opts.label || 'Undo';
+          actBtn.classList.remove('hidden');
+          actBtn.onclick = () => { actBtn.onclick = null; clearTimeout(window.__toastTimer); hideToast(); opts.onAction(); };
+        } else {
+          actBtn.classList.add('hidden');
+          actBtn.onclick = null;
+        }
+      }
+      toast.style.pointerEvents = hasAction ? 'auto' : '';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+
       toast.classList.remove('translate-y-[-140%]', 'opacity-0');
       toast.classList.add('translate-y-0', 'opacity-100');
 
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('translate-y-[-140%]', 'opacity-0');
-      }, 3000);
+      window.__toastTimer = setTimeout(hideToast, hasAction ? 6000 : 3000);
     }
 
     function getSavedDefaultSales() {
@@ -1679,6 +1825,7 @@
             </div>
           </div>`;
       }).join('');
+      applyA11y();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -1758,18 +1905,30 @@
     }
 
     function deleteNote(id) {
-      if (!confirm('Delete this note?')) return;
+      const idx = noteRecords.findIndex(n => n.id === id);
+      if (idx === -1) return;
+      const target = noteRecords[idx];
       noteRecords = noteRecords.filter(n => n.id !== id);
       persistLocalData();
       if (window.cloudBridge && window.cloudBridge.deleteNote) window.cloudBridge.deleteNote(id);
       const editEl = document.getElementById('noteEditId');
       if (editEl && editEl.value === id) resetNoteForm();
       renderNotes();
-      showToast('Note deleted.');
+      showToast('Note deleted', false, {
+        label: 'Undo',
+        onAction: () => {
+          noteRecords.splice(Math.min(idx, noteRecords.length), 0, target);
+          persistLocalData();
+          if (window.cloudBridge && window.cloudBridge.saveNote) window.cloudBridge.saveNote(target);
+          renderNotes();
+          showToast('Note restored');
+        }
+      });
     }
 
     function switchTab(tabName) {
       activeTab = tabName;
+      window.scrollTo(0, 0);
       const views = {
         dashboard: document.getElementById('viewDashboard'),
         khata: document.getElementById('viewKhata'),
@@ -1795,6 +1954,7 @@
       Object.keys(desktopBtns).forEach(key => {
         const btn = desktopBtns[key];
         if (!btn) return;
+        btn.setAttribute('aria-current', key === tabName ? 'page' : 'false');
         if (key === tabName) {
           btn.className = 'min-h-[38px] px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-[#164A28] shadow-xs flex items-center gap-2 transition';
         } else {
@@ -1813,6 +1973,7 @@
       Object.keys(mobileBtns).forEach(key => {
         const btn = mobileBtns[key];
         if (!btn) return;
+        btn.setAttribute('aria-current', key === tabName ? 'page' : 'false');
         if (key === tabName) {
           btn.className = 'flex flex-col items-center justify-center gap-1 text-[#164A28] font-bold text-[11px]';
         } else {
@@ -1905,16 +2066,27 @@
     }
 
     function deleteSaleRecord(id) {
-      const target = salesRecords.find(s => s.id === id);
-      if (!target) return;
+      const idx = salesRecords.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      const target = salesRecords[idx];
       salesRecords = salesRecords.filter(s => s.id !== id);
       persistLocalData();
       renderAll();
-      showToast(`Deleted entry (${target.pieces} pcs)`);
 
       if (window.cloudBridge && window.cloudBridge.deleteSale) {
         window.cloudBridge.deleteSale(id);
       }
+      showToast(`Deleted entry (${target.pieces} pcs)`, false, {
+        label: 'Undo',
+        onAction: () => {
+          salesRecords.push(target);
+          salesRecords.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+          persistLocalData();
+          renderAll();
+          if (window.cloudBridge && window.cloudBridge.saveSale) window.cloudBridge.saveSale(target);
+          showToast('Entry restored');
+        }
+      });
     }
 
     function getStockTotals() {
@@ -2241,16 +2413,26 @@
     }
 
     function deleteBatchRecord(id) {
-      const target = batchRecords.find(b => b.id === id);
-      if (!target) return;
+      const idx = batchRecords.findIndex(b => b.id === id);
+      if (idx === -1) return;
+      const target = batchRecords[idx];
       batchRecords = batchRecords.filter(b => b.id !== id);
       persistLocalData();
       renderAll();
-      showToast(`Removed batch "${target.name}"`);
 
       if (window.cloudBridge && window.cloudBridge.deleteBatch) {
         window.cloudBridge.deleteBatch(id);
       }
+      showToast(`Removed batch "${target.name}"`, false, {
+        label: 'Undo',
+        onAction: () => {
+          batchRecords.splice(Math.min(idx, batchRecords.length), 0, target);
+          persistLocalData();
+          renderAll();
+          if (window.cloudBridge && window.cloudBridge.saveBatch) window.cloudBridge.saveBatch(target);
+          showToast('Batch restored');
+        }
+      });
     }
 
     function renderInventory() {
@@ -2538,36 +2720,15 @@
       }
     }
 
-    function saveCurrentAsDefaultData() {
-      safeSetStorage(DEFAULT_SALES_KEY, JSON.stringify(salesRecords));
-      safeSetStorage(DEFAULT_BATCHES_KEY, JSON.stringify(batchRecords));
-      showToast('Current data saved as default!');
-      closeSettingsModal();
-    }
-
-    function restoreSavedDefaultData() {
-      salesRecords = getSavedDefaultSales();
-      batchRecords = getSavedDefaultBatches();
-      persistLocalData();
-      renderAll();
-      showToast('Restored saved default data.');
-      closeSettingsModal();
-    }
-
-    function clearAllRecords() {
-      salesRecords = [];
-      batchRecords = [];
-      persistLocalData();
-      renderAll();
-      showToast('All records cleared.');
-      closeSettingsModal();
-    }
-
     function renderCustomerSuggestions() {
       const dl = document.getElementById('customerSuggestions');
       if (!dl) return;
       const names = Array.from(new Set(salesRecords.map(s => (s.customer || '').trim()).filter(Boolean)));
       dl.innerHTML = names.map(name => `<option value="${escapeHtml(name)}">`).join('');
+    }
+
+    function applyA11y() {
+      document.querySelectorAll('button[title]:not([aria-label])').forEach(b => b.setAttribute('aria-label', b.getAttribute('title')));
     }
 
     function renderAll() {
@@ -2578,6 +2739,7 @@
       generateMonthlyReport();
       renderCustomerSuggestions();
       renderNotes();
+      applyA11y();
       if (window.lucide) lucide.createIcons();
     }
 
