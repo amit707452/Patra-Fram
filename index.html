@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" class="overflow-x-hidden">
 <head>
+  <script>document.documentElement.classList.add("locked");</script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <link rel="manifest" href="manifest.webmanifest">
@@ -296,7 +297,7 @@
     .text-zinc-500:not(#settlement-pdf-area *) { color: #4B5651; }
 
     /* Inputs: frosted wells */
-    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+    input[type="text"], input[type="number"], input[type="date"], input[type="password"], select, textarea {
       background-color: rgba(255,255,255,0.50) !important;
       border: 1px solid rgba(255,255,255,0.85) !important;
       box-shadow: inset 0 2px 6px rgba(22, 74, 40, 0.08), 0 1px 0 rgba(255,255,255,0.7);
@@ -385,6 +386,26 @@
         0 28px 48px -12px rgba(0,0,0,0.22);
     }
 
+
+    /* ===== PIN LOCK SCREEN ===== */
+    #lockScreen { display: none; }
+    html.locked #lockScreen { display: flex; }
+    html.locked body > *:not(#lockScreen):not(script) { display: none !important; }
+    #lockScreen { position: fixed; inset: 0; z-index: 200; align-items: center; justify-content: center; padding: 20px;
+      background: radial-gradient(1200px 600px at 20% 10%, #d9efe0 0%, transparent 60%), radial-gradient(900px 600px at 90% 90%, #f3e8c8 0%, transparent 60%), #eef3ea; }
+    #lockScreen .lock-card { width: 100%; max-width: 340px; padding: 28px 22px 22px; border-radius: 28px; text-align: center;
+      background: rgba(255,255,255,0.72); -webkit-backdrop-filter: blur(24px) saturate(1.4); backdrop-filter: blur(24px) saturate(1.4);
+      border: 1px solid rgba(255,255,255,0.9); box-shadow: 0 20px 50px rgba(22,74,40,0.18), inset 0 1px 0 rgba(255,255,255,0.9); }
+    #lockScreen .lock-logo { width: 64px; height: 64px; border-radius: 18px; object-fit: cover; margin: 0 auto 12px; display: block; background: #164A28; }
+    #lockScreen h1 { font-size: 18px; font-weight: 800; color: #164A28; margin: 0; }
+    #lockScreen .lock-sub { font-size: 12px; color: #71717a; margin: 4px 0 16px; }
+    #lockScreen #lockPinInput { width: 100%; text-align: center; letter-spacing: 0.5em; font-size: 22px; font-weight: 700; padding: 12px; box-sizing: border-box; }
+    #lockScreen .lock-btn { width: 100%; margin-top: 12px; padding: 13px; border: 0; border-radius: 16px; font-weight: 700; font-size: 14px; color: #fff; cursor: pointer;
+      background: linear-gradient(180deg, #1f6b39, #164A28); box-shadow: 0 8px 18px rgba(22,74,40,0.3); }
+    #lockScreen .lock-btn:disabled { opacity: 0.6; cursor: wait; }
+    #lockScreen #lockError { min-height: 18px; margin-top: 10px; font-size: 12px; font-weight: 600; color: #dc2626; }
+    #lockScreen #lockStatus { font-size: 12px; color: #52525b; margin: 0 0 14px; }
+
     /* ============ UX POLISH ============ */
     :focus-visible { outline: 2px solid #1B7A43; outline-offset: 2px; border-radius: 8px; }
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
@@ -392,6 +413,9 @@
     #toastAction { min-height: 34px; }
 
     /* Phone UI (installed app, APK, or phone-width window) */
+    .ps-chip { display: none; }
+    html.phone-ui .ps-sub { display: none; }
+    html.phone-ui .ps-chip { display: inline-flex; }
     html.phone-ui .ps-extra { display: none; }
     html.phone-ui h2.font-display { font-size: 22px; }
 
@@ -519,6 +543,23 @@
 </head>
 <body class="bg-[#F6F4EC] text-zinc-900 font-sans min-h-screen flex flex-col antialiased selection:bg-emerald-100 selection:text-emerald-950">
 
+  <!-- PIN Lock Screen -->
+  <div id="lockScreen" role="dialog" aria-modal="true" aria-label="Unlock Patra Farm">
+    <div class="lock-card">
+      <img id="lockLogo" class="lock-logo" alt="" src="" onerror="this.style.display='none'">
+      <h1>Patra Farm</h1>
+      <p class="lock-sub">Poultry Sales Ledger</p>
+      <p id="lockStatus">Loading...</p>
+      <form id="lockForm" style="display:none" autocomplete="on" onsubmit="return window.handleUnlock ? handleUnlock(event) : (event.preventDefault(), false)">
+        <input type="text" name="username" value="owner" autocomplete="username" style="display:none" tabindex="-1" aria-hidden="true">
+        <input id="lockPinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN" aria-label="PIN" maxlength="32">
+        <div id="lockError" role="alert"></div>
+        <button id="lockSubmit" type="submit" class="lock-btn">Unlock</button>
+      </form>
+    </div>
+  </div>
+
+
   <!-- Notification Toast -->
   <div id="toastNotification" class="fixed top-4 left-4 right-4 sm:left-auto sm:right-5 sm:max-w-sm z-50 transform transition-all duration-300 translate-y-[-140%] opacity-0 pointer-events-none">
     <div class="flex items-center gap-3 px-4 py-3.5 bg-zinc-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl text-sm font-medium border border-zinc-700/80">
@@ -548,19 +589,19 @@
               <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-tight text-zinc-900 leading-none truncate">Patra Farm</h1>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#EAF5EE] text-[#164A28] border border-[#CFE8D7]">ESTD 2023</span>
             </div>
-            <p class="text-[11px] sm:text-xs text-zinc-500 font-medium truncate mt-1">Poultry Sales Ledger<span class="ps-extra"> &amp; Monthly Statement</span></p>
+            <p class="text-[11px] sm:text-xs text-zinc-500 font-medium truncate mt-1"><span class="ps-sub">Poultry Sales Ledger<span class="ps-extra"> &amp; Monthly Statement</span></span><span id="phoneSyncChip" onclick="showSyncDetail()" class="ps-chip text-[11px] text-amber-600 font-semibold items-center gap-1.5 cursor-pointer"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Connecting...</span></p>
           </div>
         </div>
 
         <div class="flex items-center gap-2 sm:gap-3.5 flex-shrink-0">
           <div class="hidden sm:flex flex-col items-end pr-1">
             <span id="currentDateDisplay" class="text-xs font-semibold text-zinc-700">Sun, 22 Nov, 2026</span>
-            <span id="cloudSyncIndicator" class="text-[10px] text-emerald-700 font-semibold flex items-center gap-1.5 mt-0.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span> All Phones Synced
+            <span id="cloudSyncIndicator" onclick="showSyncDetail()" title="Tap for sync details" class="text-[10px] text-amber-600 font-semibold flex items-center gap-1.5 mt-0.5 cursor-pointer">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Connecting...
             </span>
           </div>
 
-          <button onclick="openSettingsModal()" title="Farm Branding Settings" aria-label="Settings" class="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border border-[#E2DDD0] bg-white hover:bg-[#F6F4EC] text-zinc-600 hover:text-zinc-900 transition active:scale-95 shadow-2xs">
+          <button onclick="openSettingsModal()" title="Settings" aria-label="Settings" class="min-w-[42px] min-h-[42px] flex items-center justify-center rounded-xl border border-[#E2DDD0] bg-white hover:bg-[#F6F4EC] text-zinc-600 hover:text-zinc-900 transition active:scale-95 shadow-2xs">
             <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           </button>
 
@@ -1252,7 +1293,7 @@
       <div class="flex items-center justify-between pb-3.5 mb-4 border-b border-zinc-100">
         <h3 class="font-display font-extrabold text-zinc-900 text-base flex items-center gap-2">
           <i data-lucide="sliders-horizontal" class="w-4 h-4 text-[#164A28]"></i>
-          <span>Farm Branding Settings</span>
+          <span>Settings</span>
         </h3>
         <button onclick="closeSettingsModal()" aria-label="Close" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-zinc-400 hover:text-zinc-700 rounded-xl hover:bg-zinc-100">
           <i data-lucide="x" class="w-5 h-5"></i>
@@ -1296,6 +1337,29 @@
           </button>
         </div>
       </div>
+
+      <!-- Backup -->
+      <div class="p-3.5 bg-[#FAF9F5] rounded-2xl border border-[#ECE9DF] mt-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-zinc-800">Backup</span>
+          <span class="text-[11px] text-zinc-400">Sales, batches &amp; notes</span>
+        </div>
+        <input type="file" id="importBackupFileInput" accept="application/json,.json" onchange="handleImportBackup(event)" class="hidden">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="exportBackup()" class="min-h-[40px] px-3 py-2 text-xs font-semibold text-zinc-700 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-xl transition flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-[#164A28]"></i>
+            <span>Export Backup</span>
+          </button>
+          <button type="button" onclick="document.getElementById('importBackupFileInput').click()" class="min-h-[40px] px-3 py-2 text-xs font-semibold text-zinc-700 bg-white hover:bg-zinc-50 border border-zinc-200 rounded-xl transition flex items-center justify-center gap-1.5">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-[#164A28]"></i>
+            <span>Import Backup</span>
+          </button>
+        </div>
+      </div>
+      <button type="button" onclick="window.signOutApp && signOutApp()" class="w-full mt-4 min-h-[44px] px-3 py-2 text-xs font-bold text-white bg-[#164A28] hover:bg-[#0f3a1f] rounded-xl transition flex items-center justify-center gap-1.5">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+        <span>Lock App (Sign out)</span>
+      </button>
     </div>
   </div>
 
@@ -1311,10 +1375,18 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getDatabase, ref, onValue, set, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
-    const appId = 'patra-farm';
+    // Realtime Database layout (same as the existing data):  patraFarm/<key>  = array of records
+    const ROOT = 'patraFarm';
+    const KEYS = {
+      sales: 'patra_farm_sales_v10',
+      batches: 'patra_farm_batches_v10',
+      notes: 'patra_farm_notes_v1',
+      logo: 'patra_farm_custom_logo_v9',
+      signature: 'patra_farm_custom_signature_v9'
+    };
     const firebaseConfig = {
       apiKey: "AIzaSyCbJaHfV46gx_bKcvpDugY9GEjg_8Uhmu8",
       authDomain: "patra-farm.firebaseapp.com",
@@ -1322,175 +1394,259 @@
       storageBucket: "patra-farm.firebasestorage.app",
       messagingSenderId: "746199676466",
       appId: "1:746199676466:web:54003668c0b4d8924f6e2b",
-      measurementId: "G-DRWZ3J90FR"
+      measurementId: "G-DRWZ3J90FR",
+      databaseURL: "https://patra-farm-default-rtdb.firebaseio.com"
     };
 
-    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
-    let analytics = null;
     isSupported().then((supported) => {
       if (supported) {
-        analytics = getAnalytics(app);
+        getAnalytics(app);
       }
     }).catch(() => {});
 
     let db = null;
-    let currentUser = null;
     let isCloudReady = false;
-    let seededSales = false;
-    let seededBatches = false;
-    let seededNotes = false;
+    const OWNER_EMAIL = 'owner@patra-farm.example';
+    let syncStarted = false;
+
+    const failing = new Set();
+    let lastErrToast = 0;
 
     function setSyncBadge(label, live) {
+      const cls = live ? 'text-emerald-700' : 'text-amber-600';
+      const dot = `<span class="w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-600 animate-pulse' : 'bg-amber-500'}"></span>`;
       const el = document.getElementById('cloudSyncIndicator');
-      if (!el) return;
-      el.className = live
-        ? 'text-[10px] text-emerald-700 font-semibold flex items-center gap-1.5 mt-0.5'
-        : 'text-[10px] text-amber-600 font-semibold flex items-center gap-1.5 mt-0.5';
-      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${live ? 'bg-emerald-600 animate-pulse' : 'bg-amber-500'}"></span> ${label}`;
-    }
-
-    async function initSync() {
-      try {
-        setSyncBadge('Connecting Devices...', false);
-        db = getFirestore(app);
-        const auth = getAuth(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
-        }
-        if (!currentUser) {
-          setSyncBadge('Local Device Synced', true);
-          return;
-        }
-        isCloudReady = true;
-        setSyncBadge('All Phones Live Synced', true);
-
-        const salesCol = collection(db, 'artifacts', appId, 'public', 'data', 'patra_sales_v2');
-        onSnapshot(salesCol, async (snap) => {
-          try {
-            if (snap.empty && !seededSales) {
-              seededSales = true;
-              const localSales = window.getSalesList ? window.getSalesList() : [];
-              for (const item of localSales) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_sales_v2', item.id), { ...item, updatedAt: Date.now() });
-              }
-              return;
-            }
-            seededSales = true;
-            const items = [];
-            snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-            items.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
-            if (window.onCloudSalesUpdate) window.onCloudSalesUpdate(items);
-          } catch (e) {}
-        }, () => {
-          setSyncBadge('Local Device Synced', true);
-        });
-
-        const batchesCol = collection(db, 'artifacts', appId, 'public', 'data', 'patra_batches_v2');
-        onSnapshot(batchesCol, async (snap) => {
-          try {
-            if (snap.empty && !seededBatches) {
-              seededBatches = true;
-              const localBatches = window.getBatchesList ? window.getBatchesList() : [];
-              for (const b of localBatches) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_batches_v2', b.id), { ...b, updatedAt: Date.now() });
-              }
-              return;
-            }
-            seededBatches = true;
-            const items = [];
-            snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-            items.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
-            if (window.onCloudBatchesUpdate) window.onCloudBatchesUpdate(items);
-          } catch (e) {}
-        }, () => {
-          setSyncBadge('Local Device Synced', true);
-        });
-
-        const notesCol = collection(db, 'artifacts', appId, 'public', 'data', 'patra_notes_v1');
-        onSnapshot(notesCol, async (snap) => {
-          try {
-            if (snap.empty && !seededNotes) {
-              seededNotes = true;
-              const localNotes = window.getNotesList ? window.getNotesList() : [];
-              for (const n of localNotes) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_notes_v1', n.id), { ...n, updatedAt: n.updatedAt || Date.now() });
-              }
-              return;
-            }
-            seededNotes = true;
-            const items = [];
-            snap.forEach(d => items.push({ id: d.id, ...d.data() }));
-            if (window.onCloudNotesUpdate) window.onCloudNotesUpdate(items);
-          } catch (e) {}
-        }, () => {});
-
-        const brandingRef = doc(db, 'artifacts', appId, 'public', 'data', 'patra_settings', 'branding_v2');
-        onSnapshot(brandingRef, (snap) => {
-          if (snap.exists() && window.onCloudBrandingUpdate) {
-            window.onCloudBrandingUpdate(snap.data());
-          }
-        }, () => {});
-      } catch (err) {
-        setSyncBadge('Local Device Synced', true);
+      if (el) {
+        el.className = `text-[10px] ${cls} font-semibold flex items-center gap-1.5 mt-0.5 cursor-pointer`;
+        el.innerHTML = `${dot} ${label}`;
+      }
+      const chip = document.getElementById('phoneSyncChip');
+      if (chip) {
+        chip.className = `ps-chip text-[11px] ${cls} font-semibold items-center gap-1.5 cursor-pointer`;
+        chip.innerHTML = `${dot} ${label}`;
       }
     }
+
+    function syncHint(code) {
+      if (/permission[-_ ]?denied|insufficient/i.test(code)) {
+        return 'Realtime Database Rules are blocking access. Lock the app and sign in again.';
+      }
+      if (/operation-not-allowed|admin-restricted/i.test(code)) return 'Turn on Email/Password sign-in in Firebase Authentication.';
+      if (/unavailable|network|offline|disconnected/i.test(code)) return 'No internet, or Firebase cannot be reached.';
+      if (/api-key|invalid-api/i.test(code)) return 'The Firebase API key is rejected.';
+      return '';
+    }
+
+    function reportSyncError(err, where) {
+      const code = String((err && (err.code || err.message)) || 'unknown');
+      failing.add(where);
+      window.__syncDetail = `Sync problem (${where}: ${code}). ${syncHint(code)}`.trim();
+      console.error('[sync]', where, err);
+      setSyncBadge('Not syncing', false);
+      const now = Date.now();
+      if (window.showToast && now - lastErrToast > 30000) {
+        lastErrToast = now;
+        window.showToast('Cloud sync problem: ' + code, true, { duration: 6000 });
+      }
+    }
+
+    function markSynced(where) {
+      failing.delete(where);
+      if (failing.size === 0) {
+        window.__syncDetail = 'All changes are synced to the cloud.';
+        setSyncBadge('Live Synced', true);
+      }
+    }
+
+    window.addEventListener('offline', () => {
+      window.__syncDetail = 'You are offline. New entries are kept on this device and will sync when the internet is back.';
+      setSyncBadge('Offline', false);
+    });
+    window.addEventListener('online', () => {
+      if (failing.size === 0 && isCloudReady) setSyncBadge('Reconnecting...', false);
+    });
+
+    const clean = (v) => JSON.parse(JSON.stringify(v));
+    const toArr = (v) => {
+      const list = Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+      return list.filter(x => x && typeof x === 'object' && x.id);
+    };
+    const nodeRef = (key) => ref(db, `${ROOT}/${KEYS[key]}`);
+
+    function listenList(key, getLocal, onItems, sortFn) {
+      let first = true;
+      onValue(nodeRef(key), (snap) => {
+        try {
+          const v = snap.val();
+          markSynced('read ' + key);
+          if (v === null && first) {
+            // Cloud is empty: push whatever this device already has
+            first = false;
+            const local = getLocal();
+            if (local.length) {
+              set(nodeRef(key), clean(local)).catch(e => reportSyncError(e, 'upload ' + key));
+            }
+            return;
+          }
+          first = false;
+          const items = toArr(v);
+          if (sortFn) items.sort(sortFn);
+          onItems(items);
+        } catch (e) {
+          reportSyncError(e, 'read ' + key);
+        }
+      }, (err) => reportSyncError(err, 'read ' + key));
+    }
+
+    function showLockForm(msg) {
+      const st = document.getElementById('lockStatus');
+      const f = document.getElementById('lockForm');
+      if (st) st.textContent = msg || 'Enter your PIN to open the ledger.';
+      if (f) f.style.display = 'block';
+      const inp = document.getElementById('lockPinInput');
+      if (inp) setTimeout(() => { try { inp.focus(); } catch (e) {} }, 50);
+    }
+    function hideLock() {
+      document.documentElement.classList.remove('locked');
+      const inp = document.getElementById('lockPinInput');
+      if (inp) inp.value = '';
+    }
+
+    function initSync() {
+      setSyncBadge('Connecting...', false);
+      db = getDatabase(app);
+      const auth = getAuth(app);
+      const logo = document.getElementById('headerFarmLogo');
+      const lockLogo = document.getElementById('lockLogo');
+      if (logo && lockLogo && logo.getAttribute('src')) lockLogo.src = logo.getAttribute('src');
+
+      const slow = setTimeout(() => {
+        const st = document.getElementById('lockStatus');
+        if (st && document.documentElement.classList.contains('locked') && document.getElementById('lockForm').style.display === 'none') {
+          st.textContent = 'Cannot reach the server. Check your internet and reload.';
+        }
+      }, 8000);
+
+      onAuthStateChanged(auth, (user) => {
+        clearTimeout(slow);
+        if (user && !user.isAnonymous) {
+          hideLock();
+          startSync();
+        } else {
+          showLockForm();
+        }
+      }, (err) => {
+        clearTimeout(slow);
+        showLockForm('Sign-in service problem: ' + ((err && err.code) || 'unknown'));
+      });
+
+      window.handleUnlock = async (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('lockPinInput');
+        const errEl = document.getElementById('lockError');
+        const btn = document.getElementById('lockSubmit');
+        const pin = (inp.value || '').trim();
+        errEl.textContent = '';
+        if (pin.length < 6) { errEl.textContent = 'PIN must be at least 6 digits.'; return false; }
+        btn.disabled = true; btn.textContent = 'Checking...';
+        try {
+          await signInWithEmailAndPassword(auth, OWNER_EMAIL, pin);
+        } catch (err) {
+          const c = String((err && err.code) || '');
+          let m = 'Could not sign in: ' + (c || 'unknown error');
+          if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) m = 'Wrong PIN (or the owner login is not created in Firebase yet).';
+          else if (/too-many-requests/.test(c)) m = 'Too many wrong attempts. Wait a few minutes and try again.';
+          else if (/network-request-failed/.test(c)) m = 'No internet. Connect and try again.';
+          else if (/operation-not-allowed/.test(c)) m = 'Email/Password sign-in is not turned on in Firebase.';
+          errEl.textContent = m;
+          inp.value = '';
+        } finally {
+          btn.disabled = false; btn.textContent = 'Unlock';
+        }
+        return false;
+      };
+
+      window.signOutApp = async () => {
+        try { await signOut(auth); } catch (e) {}
+        location.reload();
+      };
+      window.__authReady = true;
+    }
+
+    function startSync() {
+      if (syncStarted) return;
+      syncStarted = true;
+      isCloudReady = true;
+
+      const bySaleDate = (a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id));
+      const byBatchDate = (a, b) => (b.date || '').localeCompare(a.date || '');
+
+      listenList('sales', () => (window.getSalesList ? window.getSalesList() : []),
+        (items) => window.onCloudSalesUpdate && window.onCloudSalesUpdate(items), bySaleDate);
+      listenList('batches', () => (window.getBatchesList ? window.getBatchesList() : []),
+        (items) => window.onCloudBatchesUpdate && window.onCloudBatchesUpdate(items), byBatchDate);
+      listenList('notes', () => (window.getNotesList ? window.getNotesList() : []),
+        (items) => window.onCloudNotesUpdate && window.onCloudNotesUpdate(items), null);
+
+      onValue(nodeRef('logo'), (snap) => {
+        const v = snap.val();
+        if (typeof v === 'string' && v && window.onCloudBrandingUpdate) window.onCloudBrandingUpdate({ logo: v });
+      }, (err) => reportSyncError(err, 'read branding'));
+      onValue(nodeRef('signature'), (snap) => {
+        const v = snap.val();
+        if (typeof v === 'string' && v && window.onCloudBrandingUpdate) window.onCloudBrandingUpdate({ signature: v });
+      }, (err) => reportSyncError(err, 'read branding'));
+    }
+
+    async function cloudWrite(key, fn) {
+      if (!isCloudReady || !db) return;
+      try {
+        await fn();
+        markSynced(key);
+      } catch (e) {
+        reportSyncError(e, key);
+      }
+    }
+
+    // Add / replace one record without overwriting changes other devices made in the meantime
+    const upsert = (key, record) => runTransaction(nodeRef(key), (cur) => {
+      const arr = toArr(cur);
+      const rec = clean(record);
+      const i = arr.findIndex(x => x.id === rec.id);
+      if (i >= 0) arr[i] = rec; else arr.unshift(rec);
+      return arr;
+    });
+    const removeOne = (key, id) => runTransaction(nodeRef(key), (cur) => toArr(cur).filter(x => x.id !== id));
 
     window.cloudBridge = {
-      async saveSale(record) {
-        if (!isCloudReady || !db) return;
-        try {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_sales_v2', record.id), { ...record, updatedAt: Date.now() });
-        } catch (e) {}
-      },
-      async deleteSale(id) {
-        if (!isCloudReady || !db) return;
-        try {
-          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_sales_v2', id));
-        } catch (e) {}
-      },
-      async saveBatch(record) {
-        if (!isCloudReady || !db) return;
-        try {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_batches_v2', record.id), { ...record, updatedAt: Date.now() });
-        } catch (e) {}
-      },
-      async deleteBatch(id) {
-        if (!isCloudReady || !db) return;
-        try {
-          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_batches_v2', id));
-        } catch (e) {}
-      },
-      async saveNote(record) {
-        if (!isCloudReady || !db) return;
-        try {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_notes_v1', record.id), { ...record });
-        } catch (e) {}
-      },
-      async deleteNote(id) {
-        if (!isCloudReady || !db) return;
-        try {
-          await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_notes_v1', id));
-        } catch (e) {}
-      },
-      async saveBranding(logo, signature) {
-        if (!isCloudReady || !db) return;
-        try {
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'patra_settings', 'branding_v2'), {
-            logo: logo || '',
-            signature: signature || '',
-            updatedAt: Date.now()
-          }, { merge: true });
-        } catch (e) {}
-      }
+      saveSale: (r) => cloudWrite('save sales', () => upsert('sales', r)),
+      deleteSale: (id) => cloudWrite('save sales', () => removeOne('sales', id)),
+      saveBatch: (r) => cloudWrite('save batches', () => upsert('batches', r)),
+      deleteBatch: (id) => cloudWrite('save batches', () => removeOne('batches', id)),
+      saveNote: (r) => cloudWrite('save notes', () => upsert('notes', r)),
+      deleteNote: (id) => cloudWrite('save notes', () => removeOne('notes', id)),
+      saveBranding: (logo, signature) => cloudWrite('save branding', () => Promise.all([
+        set(nodeRef('logo'), logo || null),
+        set(nodeRef('signature'), signature || null)
+      ])),
+      replaceAll: ({ sales, batches, notes }) => cloudWrite('save import', () => Promise.all([
+        set(nodeRef('sales'), clean(sales)),
+        set(nodeRef('batches'), clean(batches)),
+        set(nodeRef('notes'), clean(notes))
+      ]))
     };
 
-    initSync().catch(() => setSyncBadge('Local Device Synced', true));
+    try { initSync(); } catch (err) { reportSyncError(err, 'connect'); }
+  </script>
+
+  <script>
+    setTimeout(function () {
+      if (!window.__authReady) {
+        var st = document.getElementById('lockStatus');
+        if (st) st.textContent = 'Could not load. Check your internet and reload.';
+      }
+    }, 15000);
   </script>
 
   <!-- Core Application Logic -->
@@ -1501,25 +1657,6 @@
     const DEFAULT_BATCHES_KEY = 'patra_farm_default_batches_v10';
     const LOGO_KEY = 'patra_farm_custom_logo_v9';
     const SIGNATURE_KEY = 'patra_farm_custom_signature_v9';
-
-    const initialSampleSales = [
-      { id: 's-1', customer: 'Unknown', date: '2026-11-13', pieces: 70, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-2', customer: 'Unknown', date: '2026-11-08', pieces: 34, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-3', customer: 'Unknown', date: '2026-11-08', pieces: 41, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-4', customer: 'Goutam', date: '2026-11-08', pieces: 56, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-5', customer: 'Dulal', date: '2026-11-07', pieces: 157, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-6', customer: 'Goutam', date: '2026-11-07', pieces: 101, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-7', customer: 'Rabin Patra', date: '2026-11-06', pieces: 100, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-8', customer: 'Kalipada', date: '2026-11-06', pieces: 81, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-9', customer: 'Goutam', date: '2026-11-06', pieces: 122, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-10', customer: 'Goutam', date: '2026-11-05', pieces: 101, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-11', customer: 'Dulal', date: '2026-11-05', pieces: 83, batch: 'KEGGFARMS PVT. LTD', note: '' },
-      { id: 's-12', customer: 'Dulal', date: '2026-11-04', pieces: 151, batch: 'KEGGFARMS PVT. LTD', note: '' }
-    ];
-
-    const initialSampleBatches = [
-      { id: 'b-1', name: 'KEGGFARMS PVT. LTD', pieces: 1100, date: '2026-10-30', status: 'Active', note: '' }
-    ];
 
     let salesRecords = [];
     let batchRecords = [];
@@ -1610,6 +1747,11 @@
       }
     }
 
+    function showSyncDetail() {
+      const d = window.__syncDetail || 'Connecting to the cloud...';
+      showToast(d, /problem|blocked/i.test(d), { duration: 9000 });
+    }
+
     function hideToast() {
       const toast = document.getElementById('toastNotification');
       if (!toast) return;
@@ -1650,7 +1792,7 @@
       toast.classList.add('translate-y-0', 'opacity-100');
 
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(hideToast, hasAction ? 6000 : 3000);
+      window.__toastTimer = setTimeout(hideToast, (opts && opts.duration) || (hasAction ? 6000 : 3000));
     }
 
     function getSavedDefaultSales() {
@@ -1661,7 +1803,7 @@
           if (Array.isArray(parsed)) return parsed;
         }
       } catch (e) {}
-      return JSON.parse(JSON.stringify(initialSampleSales));
+      return [];
     }
 
     function getSavedDefaultBatches() {
@@ -1672,7 +1814,7 @@
           if (Array.isArray(parsed)) return parsed;
         }
       } catch (e) {}
-      return JSON.parse(JSON.stringify(initialSampleBatches));
+      return [];
     }
 
     function loadInitialData() {
@@ -1926,6 +2068,107 @@
           showToast('Note restored');
         }
       });
+    }
+
+    // ============ BACKUP: EXPORT / IMPORT ============
+    function exportBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        patraFarm: {
+          patra_farm_batches_v10: batchRecords,
+          patra_farm_sales_v10: salesRecords,
+          patra_farm_notes_v1: noteRecords
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `patra-farm-backup-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showToast('Backup downloaded');
+    }
+
+    function normalizeImportedBackup(data) {
+      const root = data && data.patraFarm ? data.patraFarm : (data || {});
+      const pick = (...keys) => { for (const k of keys) { if (Array.isArray(root[k])) return root[k]; } return null; };
+      const sales = pick('patra_farm_sales_v10', 'sales');
+      const batches = pick('patra_farm_batches_v10', 'batches');
+      const notes = pick('patra_farm_notes_v1', 'notes') || [];
+      if (!sales || !batches) throw new Error('This file is not a Patra Farm backup.');
+
+      const SAFE_ID = /^[A-Za-z0-9_-]{1,80}$/;
+      const str = v => (v == null ? '' : String(v));
+      const seen = new Set();
+      let skipped = 0;
+      const valid = x => {
+        if (!x || typeof x !== 'object' || !SAFE_ID.test(str(x.id)) || seen.has(str(x.id))) { skipped++; return false; }
+        seen.add(str(x.id));
+        return true;
+      };
+
+      const cleanSales = sales.filter(valid).map(x => {
+        const r = { id: str(x.id), customer: str(x.customer).trim() || 'Unknown', date: str(x.date), pieces: Math.max(0, Math.round(Number(x.pieces) || 0)), note: str(x.note) };
+        if (x.batch && str(x.batch).trim()) r.batch = str(x.batch).trim();
+        return r;
+      });
+      const cleanBatches = batches.filter(valid).map(x => {
+        const r = { id: str(x.id), name: str(x.name).trim() || 'Unnamed Batch', pieces: Math.max(0, Math.round(Number(x.pieces) || 0)), date: str(x.date), status: x.status === 'Closed' ? 'Closed' : 'Active', note: str(x.note) };
+        if (x.closedDate) r.closedDate = str(x.closedDate);
+        if (x.closedAtStock != null && !isNaN(Number(x.closedAtStock))) r.closedAtStock = Number(x.closedAtStock);
+        return r;
+      });
+      const cleanNotes = notes.filter(valid).map(x => ({
+        id: str(x.id), title: str(x.title), body: str(x.body),
+        tag: ['General', 'Customer', 'Stock', 'Health', 'Reminder'].includes(x.tag) ? x.tag : 'General',
+        pinned: !!x.pinned,
+        createdAt: Number(x.createdAt) || Date.now(), updatedAt: Number(x.updatedAt) || Date.now()
+      }));
+
+      cleanSales.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id.localeCompare(a.id));
+      cleanBatches.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      return { sales: cleanSales, batches: cleanBatches, notes: cleanNotes, skipped };
+    }
+
+    async function handleImportBackup(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+
+      let clean;
+      try {
+        clean = normalizeImportedBackup(JSON.parse(await file.text()));
+      } catch (err) {
+        showToast(err && err.message ? err.message : 'Could not read this file.', true);
+        return;
+      }
+
+      const ok = confirm(
+        `Replace current data with this backup?\n\n` +
+        `Backup: ${clean.sales.length} sales, ${clean.batches.length} batches, ${clean.notes.length} notes\n` +
+        `Now: ${salesRecords.length} sales, ${batchRecords.length} batches, ${noteRecords.length} notes\n\n` +
+        `This also updates the cloud for all your devices.`
+      );
+      if (!ok) return;
+
+      const old = { sales: salesRecords, batches: batchRecords, notes: noteRecords };
+      safeSetStorage('patra_farm_pre_import_backup', JSON.stringify({ at: Date.now(), sales: old.sales, batches: old.batches, notes: old.notes }));
+
+      salesRecords = clean.sales;
+      batchRecords = clean.batches;
+      noteRecords = clean.notes;
+      persistLocalData();
+      renderAll();
+      if (typeof closeSettingsModal === 'function') closeSettingsModal();
+
+      const cb = window.cloudBridge;
+      if (cb && cb.replaceAll) {
+        await cb.replaceAll({ sales: clean.sales, batches: clean.batches, notes: clean.notes });
+      }
+      showToast(`Imported ${clean.sales.length} sales, ${clean.batches.length} batches` + (clean.skipped ? ` (${clean.skipped} skipped)` : ''));
     }
 
     function switchTab(tabName) {
