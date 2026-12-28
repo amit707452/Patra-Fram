@@ -21,7 +21,7 @@
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   
   <!-- Lucide Icons CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -406,6 +406,12 @@
     #lockScreen #lockError { min-height: 18px; margin-top: 10px; font-size: 12px; font-weight: 600; color: #dc2626; }
     #lockScreen #lockStatus { font-size: 12px; color: #52525b; margin: 0 0 14px; }
 
+
+    /* ===== BANGLA LANGUAGE ===== */
+    html[lang="bn"] body, html[lang="bn"] body *:not(svg):not(svg *) { font-family: "Noto Sans Bengali", "Hind Siliguri", "Kohinoor Bangla", "Bangla Sangam MN", "Inter", system-ui, sans-serif !important; }
+    html[lang="bn"].phone-ui #viewKhata tbody td:nth-child(4)::after { content: " পিস"; }
+    #lockLangBtn { margin-top: 14px; background: none; border: 0; color: #164A28; font-size: 12px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
     /* ============ UX POLISH ============ */
     :focus-visible { outline: 2px solid #1B7A43; outline-offset: 2px; border-radius: 8px; }
     input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
@@ -556,6 +562,7 @@
         <div id="lockError" role="alert"></div>
         <button id="lockSubmit" type="submit" class="lock-btn">Unlock</button>
       </form>
+      <button type="button" id="lockLangBtn" onclick="setLang(document.documentElement.lang==='bn'?'en':'bn')">English / বাংলা</button>
     </div>
   </div>
 
@@ -576,11 +583,11 @@
       <!-- Top Row -->
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3.5 min-w-0">
-          <div class="h-12 w-12 rounded-2xl bg-white border border-[#E2DDD0] p-1 flex items-center justify-center flex-shrink-0 overflow-hidden shadow-xs ring-2 ring-[#164A28]/5">
+          <div class="rounded-2xl bg-white border border-[#E2DDD0] flex items-center justify-center flex-shrink-0 overflow-hidden shadow-xs ring-2 ring-[#164A28]/5" style="width:58px;height:58px;padding:3px;">
             <img
               id="headerFarmLogo"
               alt="Patra Farm Logo"
-              class="w-full h-full object-contain"
+              style="max-width:100%;max-height:100%;width:auto;height:auto;display:block;"
               onerror="handleLogoLoadError(this)"
             >
           </div>
@@ -971,7 +978,7 @@
         <div class="grid grid-cols-2 sm:flex items-center gap-3">
           <div>
             <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">MONTH</label>
-            <select id="statementMonthSelect" onchange="generateMonthlyReport()" class="min-w-[155px] w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-bold text-zinc-900 focus:border-[#164A28] outline-none">
+            <select id="statementMonthSelect" onchange="statementTouched=true;generateMonthlyReport()" class="min-w-[155px] w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-bold text-zinc-900 focus:border-[#164A28] outline-none">
               <option value="0">January</option>
               <option value="1">February</option>
               <option value="2">March</option>
@@ -988,7 +995,7 @@
           </div>
           <div>
             <label class="block text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">YEAR</label>
-            <select id="statementYearSelect" onchange="generateMonthlyReport()" class="min-w-[125px] w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-bold text-zinc-900 focus:border-[#164A28] outline-none">
+            <select id="statementYearSelect" onchange="statementTouched=true;generateMonthlyReport()" class="min-w-[125px] w-full min-h-[44px] px-3.5 py-2 bg-[#FAF9F5] border border-[#E2DDD0] rounded-xl text-sm font-bold text-zinc-900 focus:border-[#164A28] outline-none">
               <option value="2025">2025</option>
               <option value="2026" selected>2026</option>
               <option value="2027">2027</option>
@@ -1004,17 +1011,22 @@
 
       <!-- Paper Preview Wrapper -->
       <div class="bg-[#E8E4D8]/80 rounded-3xl p-3 sm:p-8 overflow-x-auto border border-[#DFDBD0]">
-        <div id="settlement-pdf-area" class="bg-white rounded-2xl shadow-lg p-6 sm:p-10 w-full min-w-[680px] max-w-[780px] mx-auto flex flex-col justify-between min-h-[960px]">
-          
-          <div>
+        <div id="settlement-pdf-area" class="bg-white rounded-2xl shadow-lg p-6 sm:p-10 w-full min-w-[680px] max-w-[780px] mx-auto flex flex-col justify-between min-h-[960px] relative">
+
+          <!-- Logo watermark (behind the content, appears on the PDF) -->
+          <div aria-hidden="true" style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;border-radius:16px;">
+            <img id="pdfWatermarkLogo" alt="" style="width:64%;max-width:440px;height:auto;opacity:0.055;" onerror="handleLogoLoadError(this)">
+          </div>
+
+          <div style="position:relative;">
             <!-- Letterhead -->
             <div class="flex items-start justify-between border-b-2 border-[#164A28] pb-4 mb-5">
               <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-xl bg-white border border-zinc-200 flex items-center justify-center flex-shrink-0 overflow-hidden p-0.5">
+                <div class="flex items-center justify-center flex-shrink-0" style="width:76px;height:76px;">
                   <img
                     id="pdfFarmLogo"
                     alt="Patra Farm Logo"
-                    class="w-full h-full object-contain"
+                    style="max-width:76px;max-height:76px;width:auto;height:auto;display:block;"
                     onerror="handleLogoLoadError(this)"
                   >
                 </div>
@@ -1098,7 +1110,7 @@
           </div>
 
           <!-- Footer & Authorized Signatory -->
-          <div class="pt-8 mt-8 border-t border-zinc-200 flex items-end justify-between text-xs">
+          <div class="pt-8 mt-8 border-t border-zinc-200 flex items-end justify-between text-xs" style="position:relative;">
             <div>
               <p class="font-bold text-zinc-900">Patra Farm</p>
               <p class="text-[10px] text-zinc-400 mt-0.5">Thank you! For inquiries call +91 7074529365 • patrafarm2023@gmail.com</p>
@@ -1298,6 +1310,18 @@
         <button onclick="closeSettingsModal()" aria-label="Close" class="min-w-[40px] min-h-[40px] flex items-center justify-center text-zinc-400 hover:text-zinc-700 rounded-xl hover:bg-zinc-100">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
+      </div>
+
+      <!-- Language -->
+      <div class="p-3.5 bg-[#FAF9F5] rounded-2xl border border-[#ECE9DF] mb-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-zinc-800">Language</span>
+          <span class="text-[11px] text-zinc-400" data-no-i18n>English / বাংলা</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2" data-no-i18n>
+          <button type="button" id="langBtnEn" onclick="setLang('en')" class="min-h-[40px] px-3 py-2 text-xs font-bold rounded-xl border border-zinc-200 transition">English</button>
+          <button type="button" id="langBtnBn" onclick="setLang('bn')" class="min-h-[40px] px-3 py-2 text-xs font-bold rounded-xl border border-zinc-200 transition">বাংলা</button>
+        </div>
       </div>
 
       <!-- Logo Upload -->
@@ -1879,9 +1903,11 @@
       const hLogo = document.getElementById('headerFarmLogo');
       const pLogo = document.getElementById('pdfFarmLogo');
       const pSig = document.getElementById('pdfAuthorizedSignature');
+      const pWm = document.getElementById('pdfWatermarkLogo');
 
       if (hLogo) hLogo.src = logoSrc;
       if (pLogo) pLogo.src = logoSrc;
+      if (pWm) pWm.src = logoSrc;
       if (pSig) pSig.src = sigSrc;
     }
 
@@ -2736,7 +2762,24 @@
       if (window.lucide) lucide.createIcons();
     }
 
+    let statementTouched = false;
+    // Until the user picks a month/year by hand, the Statement follows today's month
+    function syncStatementPeriod() {
+      const monthSelect = document.getElementById('statementMonthSelect');
+      const yearSelect = document.getElementById('statementYearSelect');
+      if (!monthSelect || !yearSelect) return;
+      const [y, m] = getTodayISO().split('-').map(Number);
+      if (!yearSelect.querySelector(`option[value="${y}"]`)) {
+        const years = new Set(Array.from(yearSelect.options).map(o => Number(o.value)));
+        years.add(y); years.add(y + 1);
+        yearSelect.innerHTML = Array.from(years).sort().map(v => `<option value="${v}">${v}</option>`).join('');
+      }
+      yearSelect.value = String(y);
+      monthSelect.value = String(m - 1);
+    }
+
     function generateMonthlyReport() {
+      if (!statementTouched) syncStatementPeriod();
       const monthSelect = document.getElementById('statementMonthSelect');
       const yearSelect = document.getElementById('statementYearSelect');
       const monthIdx = parseInt(monthSelect?.value ?? '10', 10);
@@ -3030,5 +3073,217 @@
       renderAll();
     });
   </script>
+  <!-- Language (English / Bangla) -->
+  <script>
+  (function () {
+    var STORE = 'patra_lang';
+    var BN = {
+      'Dashboard':'ড্যাশবোর্ড','Khata':'খাতা','Inventory':'মজুত','Statement':'স্টেটমেন্ট','Notes':'নোট','Settings':'সেটিংস',
+      'New Sale':'নতুন বিক্রি','New Entry':'নতুন এন্ট্রি','Poultry Sales Ledger':'পোল্ট্রি বিক্রির খাতা',
+      '& Monthly Statement':'ও মাসিক স্টেটমেন্ট','ESTD 2023':'স্থাপিত ২০২৩','Egra, Purba Medinipur':'এগরা, পূর্ব মেদিনীপুর',
+      'Live Synced':'লাইভ সিঙ্ক হয়েছে','Not syncing':'সিঙ্ক হচ্ছে না','Offline':'অফলাইন','Reconnecting...':'আবার সংযোগ হচ্ছে...',
+      'Connecting...':'সংযোগ হচ্ছে...','Loading...':'লোড হচ্ছে...','Synced across devices':'সব ডিভাইসে সিঙ্ক করা',
+      'LIVE STOCK':'লাইভ স্টক','Latest bird dispatches deducted from Live Stock':'সর্বশেষ পাঠানো পাখি লাইভ স্টক থেকে বাদ গেছে',
+      'Total Active Batch:':'মোট সক্রিয় ব্যাচ:','Dispatched from stock:':'স্টক থেকে পাঠানো:',
+      "Today's Ledger":'আজকের খাতা','Recent Sales':'সাম্প্রতিক বিক্রি','Open Full Khata Ledger':'সম্পূর্ণ খাতা খুলুন',
+      'View dispatch log →':'পাঠানোর তালিকা দেখুন →','Dispatched Birds Breakdown':'পাঠানো পাখির বিবরণ',
+      'ALL DISPATCH ENTRIES':'সব পাঠানোর এন্ট্রি','CUSTOMER-WISE DISPATCHED TOTAL':'কাস্টমার অনুযায়ী মোট পাঠানো',
+      'Customer Ledger':'কাস্টমার খাতা','All':'সব','Today':'আজ','This month':'এই মাস','All ledger':'সম্পূর্ণ খাতা',
+      'DATE':'তারিখ','CUSTOMER':'কাস্টমার','Customer':'কাস্টমার','BATCH / BREED':'ব্যাচ / জাত','PCS':'পিস','ACTION':'অ্যাকশন','ACTIONS':'অ্যাকশন',
+      'ENTRIES':'এন্ট্রি','BIRDS':'পাখি','BIRDS (PCS)':'পাখি (পিস)','CUSTOMER NAME':'কাস্টমারের নাম','NOTE':'নোট',
+      'NOTE / PHONE':'নোট / ফোন','STATUS':'অবস্থা','MONTH':'মাস','YEAR':'বছর','TAG':'ট্যাগ','TITLE':'শিরোনাম',
+      'DATE ADDED':'যোগের তারিখ','ADDED STOCK (PCS)':'যোগ করা স্টক (পিস)','DISPATCHED (PCS)':'পাঠানো (পিস)',
+      'TOTAL BATCHES':'মোট ব্যাচ','ACTIVE BATCHES':'সক্রিয় ব্যাচ',
+      'Record customer name & bird count':'কাস্টমারের নাম ও পাখির সংখ্যা লিখুন','Save to Ledger':'খাতায় সংরক্ষণ করুন',
+      'Cancel':'বাতিল','Close':'বন্ধ করুন','Undo':'ফিরিয়ে আনুন','Unlock':'আনলক',
+      'Bird Inventory':'পাখির মজুত','Track live bird batches, stock counts and batch status.':'পাখির ব্যাচ, স্টকের সংখ্যা ও ব্যাচের অবস্থা দেখুন।',
+      'Add Bird Batch':'পাখির ব্যাচ যোগ করুন','Record a new stock batch with quantity and date':'সংখ্যা ও তারিখসহ নতুন স্টক ব্যাচ লিখুন',
+      'Save Batch':'ব্যাচ সংরক্ষণ করুন','Stock Batches':'স্টক ব্যাচ','Stock':'স্টক',
+      'Active':'সক্রিয়','Sold Out':'বিক্রি শেষ','Closed':'বন্ধ',
+      'Monthly Statement':'মাসিক স্টেটমেন্ট','MONTHLY STATEMENT':'মাসিক স্টেটমেন্ট',
+      'Customer-wise bird summary and official A4 PDF export':'কাস্টমার অনুযায়ী পাখির সারসংক্ষেপ ও A4 PDF ডাউনলোড',
+      'Daily poultry dispatches and stock summary':'দৈনিক পাখি পাঠানো ও স্টকের সারসংক্ষেপ',
+      'Download Statement (PDF)':'স্টেটমেন্ট ডাউনলোড (PDF)',
+      'New Note':'নতুন নোট','Save Note':'নোট সংরক্ষণ করুন','Edit Note':'নোট সম্পাদনা','Update Note':'নোট আপডেট করুন',
+      'Pin on top':'উপরে পিন করুন','General':'সাধারণ','Reminder':'রিমাইন্ডার','Health':'স্বাস্থ্য','Pinned':'পিন করা',
+      'Reminders, customer details, vaccine dates, anything':'রিমাইন্ডার, কাস্টমারের তথ্য, টিকার তারিখ, যেকোনো কিছু',
+      'Write your note here...':'এখানে নোট লিখুন...','Search notes...':'নোট খুঁজুন...','Note title':'নোটের শিরোনাম',
+      'No notes yet. Write your first note using the form.':'এখনও কোনো নোট নেই। ফর্মে প্রথম নোট লিখুন।',
+      'No matching notes found.':'মিলছে এমন কোনো নোট নেই।',
+      'Farm Brand Logo':'ফার্মের লোগো','Change Logo':'লোগো পরিবর্তন','Default Logo':'ডিফল্ট লোগো',
+      'Authorized Signature':'অনুমোদিত স্বাক্ষর','Change Signature':'স্বাক্ষর পরিবর্তন','Default Signature':'ডিফল্ট স্বাক্ষর',
+      'Backup':'ব্যাকআপ','Sales, batches & notes':'বিক্রি, ব্যাচ ও নোট','Export Backup':'ব্যাকআপ ডাউনলোড','Import Backup':'ব্যাকআপ আপলোড',
+      'Lock App (Sign out)':'অ্যাপ লক করুন (সাইন আউট)','Language':'ভাষা',
+      'Enter your PIN to open the ledger.':'খাতা খুলতে আপনার PIN দিন।','Unlock Patra Farm':'পাত্র ফার্ম আনলক করুন',
+      'Cannot reach the server. Check your internet and reload.':'সার্ভারে যোগাযোগ হচ্ছে না। ইন্টারনেট দেখে রিলোড করুন।',
+      'Could not load. Check your internet and reload.':'লোড হয়নি। ইন্টারনেট দেখে রিলোড করুন।',
+      'PIN must be at least 6 digits.':'PIN কমপক্ষে ৬ সংখ্যার হতে হবে।',
+      'Wrong PIN (or the owner login is not created in Firebase yet).':'PIN ভুল (অথবা Firebase-এ মালিকের লগইন এখনও তৈরি হয়নি)।',
+      'Too many wrong attempts. Wait a few minutes and try again.':'অনেকবার ভুল হয়েছে। কয়েক মিনিট পরে আবার চেষ্টা করুন।',
+      'No internet. Connect and try again.':'ইন্টারনেট নেই। সংযোগ করে আবার চেষ্টা করুন।',
+      'Customer name':'কাস্টমারের নাম','Number of birds':'পাখির সংখ্যা',
+      'Search by customer name, batch/breed, or note...':'কাস্টমারের নাম, ব্যাচ/জাত বা নোট দিয়ে খুঁজুন...',
+      'Optional hatchery or shed note':'ঐচ্ছিক হ্যাচারি বা শেডের নোট','Optional phone or batch note':'ঐচ্ছিক ফোন বা ব্যাচের নোট',
+      'Edit':'সম্পাদনা','Delete':'মুছুন','Delete entry':'এন্ট্রি মুছুন','Delete batch':'ব্যাচ মুছুন','Pin':'পিন','Unpin':'আনপিন',
+      'Tap for sync details':'সিঙ্কের তথ্য দেখতে ট্যাপ করুন','Reset Form':'ফর্ম রিসেট',
+      'Click to view Dispatched (PCS) breakdown':'পাঠানো (পিস)-এর বিবরণ দেখতে ক্লিক করুন',
+      'No Active Batch':'কোনো সক্রিয় ব্যাচ নেই','General Stock':'সাধারণ স্টক',
+      'No sales recorded yet. Add a new entry on the left.':'এখনও কোনো বিক্রি নেই। নতুন এন্ট্রি যোগ করুন।',
+      'No birds dispatched yet.':'এখনও কোনো পাখি পাঠানো হয়নি।','No dispatch entries found.':'কোনো এন্ট্রি পাওয়া যায়নি।',
+      'No matching customer entries found.':'মিলছে এমন কোনো কাস্টমার এন্ট্রি নেই।','No stock batches recorded yet.':'এখনও কোনো স্টক ব্যাচ নেই।',
+      'Action completed':'কাজ সম্পন্ন',
+      'All changes are synced to the cloud.':'সব পরিবর্তন ক্লাউডে সিঙ্ক হয়েছে।',
+      'Please write a title or note first.':'আগে একটি শিরোনাম বা নোট লিখুন।','Note updated!':'নোট আপডেট হয়েছে!','Note saved!':'নোট সংরক্ষিত!',
+      'Note deleted':'নোট মুছে ফেলা হয়েছে','Note restored':'নোট ফিরে এসেছে','Backup downloaded':'ব্যাকআপ ডাউনলোড হয়েছে',
+      'Could not read this file.':'এই ফাইলটি পড়া যায়নি।','This file is not a Patra Farm backup.':'এটি পাত্র ফার্মের ব্যাকআপ ফাইল নয়।',
+      'Please enter a customer name.':'কাস্টমারের নাম দিন।','Please enter valid bird count (pcs).':'সঠিক পাখির সংখ্যা (পিস) দিন।',
+      'Entry restored':'এন্ট্রি ফিরে এসেছে','Please enter batch name and bird count.':'ব্যাচের নাম ও পাখির সংখ্যা দিন।',
+      'Batch restored':'ব্যাচ ফিরে এসেছে','Generating A4 PDF Statement...':'A4 PDF স্টেটমেন্ট তৈরি হচ্ছে...',
+      'Statement PDF downloaded!':'স্টেটমেন্ট PDF ডাউনলোড হয়েছে!','Farm logo updated and saved!':'ফার্মের লোগো আপডেট ও সংরক্ষিত!',
+      'Restored default Patra Farm logo.':'ডিফল্ট লোগো ফিরিয়ে আনা হয়েছে।','Authorized signature updated and saved!':'স্বাক্ষর আপডেট ও সংরক্ষিত!',
+      'Restored default signature.':'ডিফল্ট স্বাক্ষর ফিরিয়ে আনা হয়েছে।'
+    };
+    var MON = {Jan:'জানু',Feb:'ফেব্রু',Mar:'মার্চ',Apr:'এপ্রিল',May:'মে',Jun:'জুন',Jul:'জুলাই',Aug:'আগস্ট',Sep:'সেপ্টেম্বর',Oct:'অক্টোবর',Nov:'নভেম্বর',Dec:'ডিসেম্বর'};
+    var MONF = {January:'জানুয়ারি',February:'ফেব্রুয়ারি',March:'মার্চ',April:'এপ্রিল',May:'মে',June:'জুন',July:'জুলাই',August:'আগস্ট',September:'সেপ্টেম্বর',October:'অক্টোবর',November:'নভেম্বর',December:'ডিসেম্বর'};
+    var WD = {Sun:'রবি',Mon:'সোম',Tue:'মঙ্গল',Wed:'বুধ',Thu:'বৃহস্পতি',Fri:'শুক্র',Sat:'শনি'};
+    Object.keys(MONF).forEach(function (k) { BN[k] = MONF[k]; });
+
+    var LOWER = {};
+    Object.keys(BN).forEach(function (k) { LOWER[k.toLowerCase()] = BN[k]; });
+
+    var NUM = '([\\d,]+)';
+    var RX = [
+      [new RegExp('^' + NUM + ' pcs$'), '$1 পিস'],
+      [new RegExp('^(.+): ' + NUM + ' pcs$'), '$1: $2 পিস'],
+      [new RegExp('^(.+) \\(' + NUM + ' pcs\\)$'), '$1 ($2 পিস)'],
+      [new RegExp('^' + NUM + ' entries • ' + NUM + ' pcs$'), '$1টি এন্ট্রি • $2 পিস'],
+      [/^(\d+) entr(?:y|ies)$/, '$1টি এন্ট্রি'],
+      [/^(\d+) notes?( • (\d+) pinned)?$/, function (m, a, b, c) { return a + 'টি নোট' + (c ? ' • ' + c + 'টি পিন করা' : ''); }],
+      [/^(\d+) batch\(es\) recorded$/, '$1টি ব্যাচ রেকর্ড করা হয়েছে'],
+      [new RegExp('^Total Dispatched: ' + NUM + ' pcs across (\\d+) entries$'), 'মোট পাঠানো: $1 পিস, $2টি এন্ট্রিতে'],
+      [new RegExp('^Closed at ' + NUM + ' pcs( • (.+))?$'), function (m, a, b, c) { return 'বন্ধ হয়েছে ' + a + ' পিসে' + (c ? ' • ' + tr(c) : ''); }],
+      [/^(.*) \(Active\)$/, '$1 (সক্রিয়)'],
+      [/^(.*) \(Sold Out\)$/, '$1 (বিক্রি শেষ)'],
+      [/^(.*) \(Closed\)$/, '$1 (বন্ধ)'],
+      [new RegExp('^Saved ' + NUM + ' pcs \\((.*)\\) for (.*)$'), '$3-এর জন্য $1 পিস ($2) সংরক্ষিত'],
+      [new RegExp('^Deleted entry \\(' + NUM + ' pcs\\)$'), 'এন্ট্রি মুছে ফেলা হয়েছে ($1 পিস)'],
+      [new RegExp('^Added batch "(.*)" \\(' + NUM + ' pcs\\)$'), 'ব্যাচ "$1" যোগ হয়েছে ($2 পিস)'],
+      [/^Removed batch "(.*)"$/, 'ব্যাচ "$1" মুছে ফেলা হয়েছে'],
+      [new RegExp('^Closed batch at ' + NUM + ' pcs \\((.*)\\)$'), 'ব্যাচ বন্ধ হয়েছে $1 পিসে ($2)'],
+      [/^Updated batch status to (.*)$/, function (m, s) { return 'ব্যাচের অবস্থা হলো ' + (LOWER[s.toLowerCase()] || s); }],
+      [/^Imported (\d+) sales, (\d+) batches( \((\d+) skipped\))?$/, function (m, a, b, c, d) { return a + 'টি বিক্রি, ' + b + 'টি ব্যাচ আমদানি হয়েছে' + (d ? ' (' + d + 'টি বাদ)' : ''); }],
+      [/^Cloud sync problem: (.*)$/, 'ক্লাউড সিঙ্কে সমস্যা: $1'],
+      [/^Could not sign in: (.*)$/, 'সাইন ইন হয়নি: $1'],
+      [/^Sign-in service problem: (.*)$/, 'সাইন-ইন সার্ভিসে সমস্যা: $1'],
+      [/^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})( •)?$/, function (m, d, mo, y, t) { return d + ' ' + MON[mo] + ' ' + y + (t || ''); }],
+      [/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat),? (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec),? (\d{4})$/, function (m, w, d, mo, y) { return WD[w] + ', ' + d + ' ' + MON[mo] + ' ' + y; }],
+      [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/, function (m, mo, y) { return MONF[mo] + ' ' + y; }]
+    ];
+
+    function tr(text) {
+      var m = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      var core = m[2].replace(/\s+/g, ' ');
+      if (!core) return text;
+      var out = BN[core] || LOWER[core.toLowerCase()];
+      if (!out) {
+        for (var i = 0; i < RX.length; i++) {
+          if (RX[i][0].test(core)) { out = core.replace(RX[i][0], RX[i][1]); break; }
+        }
+      }
+      return out ? m[1] + out + m[3] : text;
+    }
+
+    var ATTRS = ['placeholder', 'title', 'aria-label'];
+    var origText = new WeakMap(), appliedText = new WeakMap();
+    var origAttr = new WeakMap(), appliedAttr = new WeakMap();
+    var lang = 'en';
+    var observer = null;
+
+    function skip(el) {
+      return !el || !el.closest || el.closest('script,style,textarea,#settlement-pdf-area,[data-no-i18n]');
+    }
+    function doText(node) {
+      if (skip(node.parentElement)) return;
+      var cur = node.data;
+      if (appliedText.get(node) === cur) return;
+      var out = tr(cur);
+      if (out !== cur) { origText.set(node, cur); appliedText.set(node, out); node.data = out; }
+    }
+    function doAttrs(el) {
+      if (skip(el)) return;
+      ATTRS.forEach(function (a) {
+        if (!el.hasAttribute(a)) return;
+        var cur = el.getAttribute(a);
+        var ap = appliedAttr.get(el) || {};
+        if (ap[a] === cur) return;
+        var out = tr(cur);
+        if (out !== cur) {
+          var o = origAttr.get(el) || {}; o[a] = cur; origAttr.set(el, o);
+          ap[a] = out; appliedAttr.set(el, ap);
+          el.setAttribute(a, out);
+        }
+      });
+    }
+    function walk(root) {
+      if (root.nodeType === 3) { doText(root); return; }
+      if (root.nodeType !== 1) return;
+      doAttrs(root);
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null);
+      var n;
+      while ((n = w.nextNode())) { if (n.nodeType === 3) doText(n); else doAttrs(n); }
+    }
+    function restore(root) {
+      var w = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, null);
+      var n;
+      while ((n = w.nextNode())) {
+        if (n.nodeType === 3) {
+          if (appliedText.get(n) === n.data && origText.has(n)) { n.data = origText.get(n); appliedText.delete(n); }
+        } else {
+          var ap = appliedAttr.get(n), o = origAttr.get(n);
+          if (ap && o) ATTRS.forEach(function (a) { if (ap[a] !== undefined && n.getAttribute(a) === ap[a]) n.setAttribute(a, o[a]); });
+          appliedAttr.delete(n);
+        }
+      }
+    }
+    function observe() {
+      if (!observer) {
+        observer = new MutationObserver(function (muts) {
+          if (lang !== 'bn') return;
+          observer.disconnect();
+          muts.forEach(function (m) {
+            if (m.type === 'childList') m.addedNodes.forEach(function (n) { walk(n); });
+            else if (m.type === 'characterData') doText(m.target);
+            else if (m.type === 'attributes') doAttrs(m.target);
+          });
+          observe();
+        });
+      }
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    }
+    function paintButtons() {
+      var on = 'bg-[#164A28] text-white', off = 'bg-white text-zinc-700 border border-zinc-200';
+      ['en', 'bn'].forEach(function (l) {
+        var b = document.getElementById(l === 'en' ? 'langBtnEn' : 'langBtnBn');
+        if (!b) return;
+        b.setAttribute('aria-pressed', lang === l ? 'true' : 'false');
+        b.style.background = lang === l ? '#164A28' : '#fff';
+        b.style.color = lang === l ? '#fff' : '#3f3f46';
+      });
+    }
+    window.setLang = function (l) {
+      lang = l === 'bn' ? 'bn' : 'en';
+      try { localStorage.setItem(STORE, lang); } catch (e) {}
+      document.documentElement.lang = lang;
+      if (observer) observer.disconnect();
+      if (lang === 'bn') { walk(document.body); } else { restore(document.body); }
+      observe();
+      paintButtons();
+    };
+    var saved = 'en';
+    try { saved = localStorage.getItem(STORE) || 'en'; } catch (e) {}
+    window.setLang(saved);
+  })();
+  </script>
+
 </body>
 </html>
